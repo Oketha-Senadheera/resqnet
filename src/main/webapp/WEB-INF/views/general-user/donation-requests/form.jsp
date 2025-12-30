@@ -1,7 +1,7 @@
 <%@ page contentType="text/html;charset=UTF-8" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%@ taglib prefix="layout" tagdir="/WEB-INF/tags/layouts" %>
-<layout:general-user-dashboard pageTitle="ResQnet - Request Donation" activePage="request-donation">
+<layout:general-user-dashboard pageTitle="ResQnet - Notify Grama Niladhari" activePage="notify-grama-niladhari">
   <jsp:attribute name="styles">
     <style>
       h1 { margin:0 0 1rem; }
@@ -29,92 +29,49 @@
   <jsp:attribute name="scripts">
     <script>
       document.addEventListener('DOMContentLoaded', () => {
-        if(window.lucide) lucide.createIcons();
-        
-        const itemsContainer = document.getElementById('itemsContainer');
-        const addItemBtn = document.getElementById('addItemBtn');
-        let itemCount = 1;
-        
-        addItemBtn.addEventListener('click', () => {
-          const newRow = document.createElement('div');
-          newRow.className = 'item-row';
-          newRow.innerHTML = `
-            <div class="form-group" style="margin-bottom:0;">
-              <select name="itemId" required>
-                <option value="">Select an item</option>
-                <c:forEach var="item" items="${donationItems}">
-                  <option value="${item.itemId}">${item.itemName} (${item.category})</option>
-                </c:forEach>
-              </select>
-            </div>
-            <div class="form-group" style="margin-bottom:0;">
-              <input type="number" name="quantity" placeholder="Quantity" min="1" value="1" required />
-            </div>
-            <button type="button" class="btn-remove" onclick="this.parentElement.remove()">Remove</button>
-          `;
-          itemsContainer.appendChild(newRow);
-          itemCount++;
-        });
+        // Initialize lucide icons if available. No dynamic item UI for notification form.
+        if (window.lucide) lucide.createIcons();
       });
     </script>
   </jsp:attribute>
   <jsp:body>
-    <h1>Request Donation</h1>
-    
+    <h1>Notify Grama Niladhari</h1>
+
     <c:if test="${param.error == 'required'}">
       <div class="alert error">Please fill in all required fields.</div>
     </c:if>
-    <c:if test="${param.error == 'items'}">
-      <div class="alert error">Please add at least one item to your request.</div>
-    </c:if>
     <c:if test="${param.error == 'submit'}">
-      <div class="alert error">Failed to submit donation request. Please try again.</div>
+      <div class="alert error">Failed to send notification. Please try again.</div>
     </c:if>
-    
-    <form action="${pageContext.request.contextPath}/general/donation-requests/submit" method="post">
-      <div class="form-section">
-        <h2>Request Details</h2>
-        
+    <c:if test="${param.success == 'sent'}">
+      <div class="alert success">Notification sent successfully.</div>
+    </c:if>
+
+    <!-- Frontend-only notification form (no Java/SQL) -->
+    <form action="#" method="post" class="notification-form" novalidate>
+      <div class="form-section" role="region" aria-labelledby="notify-gn-title">
+        <h2 id="notify-gn-title">Notification Details</h2>
+
         <div class="form-group">
-          <label for="reliefCenterName">Relief Center Name *</label>
-          <input type="text" id="reliefCenterName" name="reliefCenterName" required />
+          <label for="notifyLocation">Location / Address *</label>
+          <input type="text" id="notifyLocation" name="location" class="form-control" placeholder="e.g., 123 Coastal Rd, Beachside" required />
         </div>
-        
+
         <div class="form-group">
-          <label for="specialNotes">Special Notes</label>
-          <textarea id="specialNotes" name="specialNotes" placeholder="Any additional information..."></textarea>
+          <label for="notifyContact">Contact Number *</label>
+          <input type="tel" id="notifyContact" name="contactNumber" class="form-control" placeholder="+94 7xx xxx xxx" pattern="[0-9+\-\s()]{6,20}" required />
         </div>
-      </div>
-      
-      <div class="form-section">
-        <h2>Requested Items</h2>
-        
-        <button type="button" id="addItemBtn" class="btn-add-item">
-          <i data-lucide="plus" style="width:16px;height:16px;"></i>
-          Add Item
+
+        <div class="form-group">
+          <label for="notifySituation">Situation Description *</label>
+          <textarea id="notifySituation" name="situationDescription" class="form-control" rows="4" placeholder="Flooded house, need food" required></textarea>
+        </div>
+
+        <button type="submit" class="btn-submit" aria-label="Notify Grama Niladhari" style="display:inline-flex;align-items:center;gap:0.5rem;">
+          <i data-lucide="bell" style="width:16px;height:16px;"></i>
+          Notify Grama Niladhari
         </button>
-        
-        <div class="items-section" id="itemsContainer">
-          <div class="item-row">
-            <div class="form-group" style="margin-bottom:0;">
-              <label>Item</label>
-              <select name="itemId" required>
-                <option value="">Select an item</option>
-                <c:forEach var="item" items="${donationItems}">
-                  <option value="${item.itemId}">${item.itemName} (${item.category})</option>
-                </c:forEach>
-              </select>
-            </div>
-            <div class="form-group" style="margin-bottom:0;">
-              <label>Quantity</label>
-              <input type="number" name="quantity" placeholder="Quantity" min="1" value="1" required />
-            </div>
-            <div></div>
-          </div>
-        </div>
       </div>
-      
-      <button type="submit" class="btn-submit">Submit Request</button>
     </form>
   </jsp:body>
 </layout:general-user-dashboard>

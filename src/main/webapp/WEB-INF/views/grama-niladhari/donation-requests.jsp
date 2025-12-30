@@ -35,7 +35,23 @@
       .alert.success { background:#f0fdf4; border:1px solid #bbf7d0; color:#166534; }
       .alert.error { background:#fef2f2; border:1px solid #fecaca; color:#991b1b; }
       .empty-state { text-align:center; padding:3rem 1rem; color:#666; }
-      @media (max-width:780px){ table thead { display:none; } table tbody td { display:block; padding:0.6rem 1rem; } table tbody tr { border-bottom:1px solid var(--color-border); } table tbody td::before { content:attr(data-label); display:block; font-weight:600; margin-bottom:0.25rem; } }
+
+      /* Custom modal styles (no Bootstrap) */
+      #donationModal { display: none; position: fixed; z-index: 1000; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); }
+      #donationModal .modal-dialog { display: block; height: 100%; }
+      #donationModal .modal-content { margin: 10% auto; width: 50%; background: #fff; padding: 20px; border-radius: 6px; box-shadow: 0 8px 24px rgba(0,0,0,0.2); position: relative; }
+      #donationModal .modal-header { display:flex; align-items:center; justify-content:space-between; }
+      #donationModal .modal-body { margin-top: 10px; }
+      #donationModal .modal-footer { display:flex; gap:0.5rem; justify-content:flex-end; margin-top: 1rem; }
+      #donationModal .btn-close { background:transparent; border:none; font-size:1.25rem; cursor:pointer; }
+
+      @media (max-width:780px){
+        table thead { display:none; }
+        table tbody td { display:block; padding:0.6rem 1rem; }
+        table tbody tr { border-bottom:1px solid var(--color-border); }
+        table tbody td::before { content:attr(data-label); display:block; font-weight:600; margin-bottom:0.25rem; }
+        #donationModal .modal-content { width: 90%; margin: 5% auto; }
+      }
     </style>
   </jsp:attribute>
   <jsp:attribute name="scripts">
@@ -89,6 +105,141 @@
           form.submit();
         }
       }
+
+      // ---- Modal open/close and calculation logic (plain JS) ----
+      (function(){
+        const modal = document.getElementById('donationModal');
+        if (!modal) return;
+
+        function openModal() { modal.style.display = 'block'; }
+        function closeModal() { modal.style.display = 'none'; }
+
+        // Open modal when any Request Donation button is clicked
+        document.querySelectorAll('button[data-request-id]').forEach(btn => {
+          const label = (btn.getAttribute('aria-label') || '').toLowerCase();
+          if (label.includes('request donation')) {
+            btn.addEventListener('click', () => {
+                // optional: store request id in a hidden input if needed later
+                const reqId = btn.getAttribute('data-request-id');
+                let hidden = document.getElementById('donationRequestIdInput');
+                if (!hidden) {
+                  hidden = document.createElement('input'); hidden.type = 'hidden'; hidden.id = 'donationRequestIdInput'; document.getElementById('donationRequestForm')?.appendChild(hidden);
+                }
+                hidden.value = reqId || '';
+                openModal();
+              });
+          }
+        });
+
+        // Close modal on clicking close buttons
+        modal.querySelectorAll('[data-bs-dismiss], .btn-close').forEach(el => el.addEventListener('click', closeModal));
+
+        // Close when clicking backdrop
+        modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+
+        // Calculation logic
+        const calculateBtn = document.getElementById('calculateBtn');
+        const resultsDiv = document.getElementById('calculationResults');
+        const categorySelect = document.getElementById('packageCategorySelect');
+        const headCountInput = document.getElementById('headCountInput');
+        const daysInput = document.getElementById('daysInput');
+        const submitRequestBtn = document.getElementById('submitRequestBtn');
+
+        if (!calculateBtn) return;
+
+        const categories = {
+          pregnant: {
+            daily: { Water:3, Rice:400, Biscuits:250, Protein:150, Milk:50 },
+            oneTime: { Blanket:1, 'Hygiene Kit':1 }
+          },
+          elderly: {
+            daily: { Water:2.5, 'Soft Food':350, Biscuits:200, Meds:1 },
+            oneTime: { Blanket:1, 'Hygiene Kit':1 }
+          },
+          children: {
+            daily: { Water:2, Rice:350, Biscuits:150, Milk:30 },
+            oneTime: { Blanket:1, 'Hygiene Kit':1 }
+          },
+          toddlers: {
+            daily: { Water:1.2, Cereal:200, 'Milk Formula':60, Diapers:5 },
+            oneTime: { 'Baby Blanket':1 }
+          },
+          adults: {
+            daily: { Water:2.5, Rice:400, Biscuits:200, Soap:1/3 },
+            oneTime: { Blanket:1 }
+          }
+        };
+
+        const units = {
+          Water: 'L', Rice: 'g', Biscuits: 'g', Protein: 'g', Milk: 'g', 'Soft Food': 'g', Cereal: 'g', 'Milk Formula': 'g', Diapers: 'pcs', Meds: 'doses', Soap: 'bars', Blanket: 'pcs', 'Hygiene Kit': 'pcs', 'Baby Blanket': 'pcs'
+        };
+
+        calculateBtn.addEventListener('click', () => {
+          const cat = (categorySelect?.value) || 'adults';
+          const people = parseInt(headCountInput?.value || '0', 10);
+          const days = parseInt(daysInput?.value || '0', 10);
+
+          if (!people || people <= 0 || !days || days <= 0) {
+            resultsDiv.innerHTML = '<div class="alert error">Please enter a valid head count and duration (days).</div>';
+            return;
+          }
+
+          const spec = categories[cat];
+          if (!spec) {
+            resultsDiv.innerHTML = '<div class="alert error">Unknown package category selected.</div>';
+            return;
+          }
+
+          const daily = spec.daily || {};
+          const oneTime = spec.oneTime || {};
+
+          let html = '<ul>';
+
+          // Daily items: qtyPer * people * days
+          Object.keys(daily).forEach(key => {
+            const qtyPer = daily[key];
+            const total = qtyPer * people * days;
+            const unit = units[key] || '';
+            let formatted;
+
+            if (unit === 'L') {
+              formatted = total.toFixed(1) + ' L';
+            } else if (unit === 'g') {
+              formatted = Math.round(total) + ' g';
+            } else if (unit === 'pcs' || unit === 'doses') {
+              formatted = Math.ceil(total) + ' ' + unit;
+            } else if (unit === 'bars') {
+              formatted = Math.ceil(total) + ' bars';
+            } else {
+              formatted = total + ' ' + unit;
+            }
+
+            html += '<li>' + key + ': ' + formatted + '</li>';
+          });
+
+          // One-time items: qty * people
+          Object.keys(oneTime).forEach(key => {
+            const qty = oneTime[key] * people;
+            html += '<li>' + key + ': ' + qty + ' pcs</li>';
+          });
+
+          html += '</ul>';
+          resultsDiv.innerHTML = html;
+
+          // Show the submit button after calculation
+          submitRequestBtn.style.display = 'inline-block';
+        });
+
+        // Submit request button click handler
+        submitRequestBtn.addEventListener('click', () => {
+          const cat = (categorySelect?.value) || 'adults';
+          const people = parseInt(headCountInput?.value || '0', 10);
+
+          alert('Request ID: ' + document.getElementById('donationRequestIdInput').value + '\nCategory: ' + cat + '\nHead Count: ' + people);
+        });
+
+      })();
+
     </script>
   </jsp:attribute>
   <jsp:body>
@@ -121,46 +272,76 @@
                   <th>Request ID</th>
                   <th>Submitted By</th>
                   <th>Relief Center</th>
-                  <th>Requested Items</th>
-                  <th>Notes</th>
+                  <th>Contact Number</th>
+                  <th>Situation / Description</th>
                   <th>Submitted Date</th>
                   <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
-                <c:forEach var="request" items="${pendingRequests}">
-                  <tr>
-                    <td data-label="Request ID">#${request.requestId}</td>
-                    <td data-label="Submitted By">
-                      ${request.userName}<br/>
-                      <small>${request.userContact != null ? request.userContact : ''}</small>
-                    </td>
-                    <td data-label="Relief Center">${request.reliefCenterName}</td>
-                    <td data-label="Requested Items">
-                      <div class="items-list">
-                        <c:forEach var="item" items="${request.items}" varStatus="status">
-                          ${item.itemName} (${item.quantity})<c:if test="${!status.last}">, </c:if>
-                        </c:forEach>
-                      </div>
-                    </td>
-                    <td data-label="Notes">${request.specialNotes != null ? request.specialNotes : '-'}</td>
-                    <td data-label="Submitted Date">
-                      <fmt:formatDate value="${request.submittedAt}" pattern="yyyy-MM-dd HH:mm" />
-                    </td>
-                    <td data-label="Actions">
-                      <div class="action-pills">
-                        <button class="pill verify" onclick="verifyRequest(${request.requestId})">
-                          <i data-lucide="check"></i>
-                          <span>Verify</span>
-                        </button>
-                        <a href="${pageContext.request.contextPath}/gn/donation-requests/edit?id=${request.requestId}" class="pill">
-                          <i data-lucide="edit-2"></i>
-                          <span>Edit</span>
-                        </a>
-                      </div>
-                    </td>
-                  </tr>
-                </c:forEach>
+                <!-- Dummy rows for visual/layout preview -->
+                <tr>
+                  <td data-label="Request ID">RQ-001</td>
+                  <td data-label="Submitted By">John Doe<br/><small>GN Area A</small></td>
+                  <td data-label="Relief Center">Beachside Relief Center</td>
+                  <td data-label="Contact Number">0771234567</td>
+                  <td data-label="Situation / Description">Flooded house, needs food</td>
+                  <td data-label="Submitted Date">2025-11-15 10:23</td>
+                  <td data-label="Actions">
+                    <div class="action-pills">
+                      <button class="pill verify" onclick="verifyRequest('RQ-001')" aria-label="Verify request RQ-001">
+                        <i data-lucide="check"></i>
+                        <span>Verify</span>
+                      </button>
+                      <button type="button" class="pill" aria-label="Request donation for RQ-001" data-request-id="RQ-001" data-bs-toggle="modal" data-bs-target="#donationModal" style="background:#2563eb;color:#fff;">
+                        <i data-lucide="gift"></i>
+                        <span>Request Donation</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr>
+                  <td data-label="Request ID">RQ-002</td>
+                  <td data-label="Submitted By">Mary Fernando<br/><small>GN Area B</small></td>
+                  <td data-label="Relief Center">Riverbank Relief Center</td>
+                  <td data-label="Contact Number">0779876543</td>
+                  <td data-label="Situation / Description">Collapsed roof, needs shelter materials</td>
+                  <td data-label="Submitted Date">2025-11-16 14:05</td>
+                  <td data-label="Actions">
+                    <div class="action-pills">
+                      <button class="pill verify" onclick="verifyRequest('RQ-002')" aria-label="Verify request RQ-002">
+                        <i data-lucide="check"></i>
+                        <span>Verify</span>
+                      </button>
+                      <button type="button" class="pill" aria-label="Request donation for RQ-002" data-request-id="RQ-002" data-bs-toggle="modal" data-bs-target="#donationModal" style="background:#2563eb;color:#fff;">
+                        <i data-lucide="gift"></i>
+                        <span>Request Donation</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr>
+                  <td data-label="Request ID">RQ-003</td>
+                  <td data-label="Submitted By">Kumar Perera<br/><small>GN Area C</small></td>
+                  <td data-label="Relief Center">Hillside Relief Center</td>
+                  <td data-label="Contact Number">0775551212</td>
+                  <td data-label="Situation / Description">Stranded family, requires medical aid</td>
+                  <td data-label="Submitted Date">2025-11-18 09:47</td>
+                  <td data-label="Actions">
+                    <div class="action-pills">
+                      <button class="pill verify" onclick="verifyRequest('RQ-003')" aria-label="Verify request RQ-003">
+                        <i data-lucide="check"></i>
+                        <span>Verify</span>
+                      </button>
+                      <button type="button" class="pill" aria-label="Request donation for RQ-003" data-request-id="RQ-003" data-bs-toggle="modal" data-bs-target="#donationModal" style="background:#2563eb;color:#fff;">
+                        <i data-lucide="gift"></i>
+                        <span>Request Donation</span>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
               </tbody>
             </table>
           </div>
@@ -227,5 +408,57 @@
         </c:otherwise>
       </c:choose>
     </div>
+
+  <!-- Donation Request Modal -->
+  <div class="modal fade" id="donationModal" tabindex="-1" aria-labelledby="donationModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="donationModalLabel">Create Donation Request</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <form id="donationRequestForm" novalidate>
+            <div class="mb-3">
+              <label for="packageCategorySelect" class="form-label">Package Category</label>
+              <select id="packageCategorySelect" class="form-select">
+                <option value="pregnant">Pregnant Women</option>
+                <option value="elderly">Elderly (50+)</option>
+                <option value="children">Children (5-17 yrs)</option>
+                <option value="toddlers">Toddlers (1-4 yrs)</option>
+                <option value="adults">Adults (18-49 yrs)</option>
+              </select>
+            </div>
+
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label for="headCountInput" class="form-label">Head Count</label>
+                <input type="number" id="headCountInput" class="form-control" min="1" step="1" placeholder="Enter number of people">
+              </div>
+
+              <div class="col-md-6 mb-3">
+                <label for="daysInput" class="form-label">Duration (Days)</label>
+                <input type="number" id="daysInput" class="form-control" min="1" step="1" placeholder="Enter number of days">
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label">Calculation Results</label>
+              <div id="calculationResults" class="border rounded p-3" style="min-height:80px;">
+                <!-- Calculation output will be injected here -->
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+          <button type="button" id="calculateBtn" class="btn btn-primary">Calculate Requirements</button>
+          <button type="button" id="submitRequestBtn" class="btn" style="display:none; background-color: #198754; color: white; border: none; padding: 0.375rem 0.75rem; border-radius: 0.25rem;">Confirm & Submit</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   </jsp:body>
 </layout:grama-niladhari-dashboard>
