@@ -18,7 +18,12 @@ public class DonationDAO {
                      "VALUES(?,?,?,?,?,?,?,?,?,?,?)";
         try (Connection con = DBConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-            ps.setInt(1, donation.getUserId());
+            // FIX: If userId is 0 (Anonymous), insert NULL instead of crashing
+            if (donation.getUserId() == null || donation.getUserId() == 0) {
+                ps.setNull(1, java.sql.Types.INTEGER);
+            } else {
+                ps.setInt(1, donation.getUserId());
+            }
             ps.setInt(2, donation.getCollectionPointId());
             ps.setString(3, donation.getName());
             ps.setString(4, donation.getContactNumber());
