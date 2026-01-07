@@ -11,7 +11,7 @@
   <component name="ChangeListManager">
     <list default="true" id="f60597b1-4281-41c7-9df7-bddbcfdbe164" name="Changes" comment="Backend fixed for Anonymous Donation. Servlet and DAOs connected. Form loads successfully.">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/resqnet/model/dao/DonationDAO.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/resqnet/model/dao/DonationDAO.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/webapp/WEB-INF/views/general-user/donation-requests/form.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/WEB-INF/views/general-user/donation-requests/form.jsp" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -19,6 +19,11 @@
     <option name="LAST_RESOLUTION" value="IGNORE" />
   </component>
   <component name="Git.Settings">
+    <option name="RECENT_BRANCH_BY_REPOSITORY">
+      <map>
+        <entry key="$PROJECT_DIR$" value="feature/pasindu-anonymous-backend" />
+      </map>
+    </option>
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
   </component>
   <component name="GitHubPullRequestSearchHistory">{
@@ -54,7 +59,7 @@
     "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
     "RunOnceActivity.git.unshallow": "true",
     "Tomcat Server.Tomcat 11.0.13.executor": "Run",
-    "git-widget-placeholder": "feature/pasindu-anonymous-backend",
+    "git-widget-placeholder": "feature/pasindu-registered-donation",
     "kotlin-language-version-configured": "true",
     "node.js.detected.package.eslint": "true",
     "node.js.selected.package.eslint": "(autodetect)",
@@ -69,6 +74,7 @@
           <value>
             <map>
               <entry key="Tomcat 11.0.13" value="STOPPED" />
+              <entry key="form.jsp" value="STOPPED" />
             </map>
           </value>
         </entry>
