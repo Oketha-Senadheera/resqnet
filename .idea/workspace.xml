@@ -9,10 +9,7 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="f60597b1-4281-41c7-9df7-bddbcfdbe164" name="Changes" comment="Backend fixed for Anonymous Donation. Servlet and DAOs connected. Form loads successfully.">
-      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/webapp/WEB-INF/views/general-user/donation-requests/form.jsp" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/webapp/WEB-INF/views/general-user/donation-requests/form.jsp" afterDir="false" />
-    </list>
+    <list default="true" id="f60597b1-4281-41c7-9df7-bddbcfdbe164" name="Changes" comment="Backend fixed for Anonymous Donation. Servlet and DAOs connected. Form loads successfully." />
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -59,7 +56,7 @@
     "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
     "RunOnceActivity.git.unshallow": "true",
     "Tomcat Server.Tomcat 11.0.13.executor": "Run",
-    "git-widget-placeholder": "feature/pasindu-registered-donation",
+    "git-widget-placeholder": "feature/pasindu-unregistered-donation",
     "kotlin-language-version-configured": "true",
     "node.js.detected.package.eslint": "true",
     "node.js.selected.package.eslint": "(autodetect)",
